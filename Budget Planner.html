@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ledger — Monthly Budget Planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@400;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #16302A;
+    --bg-deep: #102420;
+    --paper: #EDE6D6;
+    --paper-shadow: #d9d0ba;
+    --ink: #1F2A24;
+    --ink-soft: #445048;
+    --gold: #C9A227;
+    --gold-bright: #E0BC46;
+    --rust: #B5502F;
+    --sage: #6FA287;
+    --line: rgba(237,230,214,0.14);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(circle at 15% 0%, #1c3c34 0%, var(--bg) 45%, var(--bg-deep) 100%);
+    color: var(--paper);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+    padding: 40px 20px 80px;
+  }
+
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  header{
+    text-align:center;
+    margin-bottom:44px;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    font-size:11px;
+    color: var(--gold);
+    margin-bottom:14px;
+  }
+  h1{
+    font-family:'Spectral', serif;
+    font-weight:700;
+    font-size: clamp(32px, 5vw, 52px);
+    margin:0 0 10px;
+    letter-spacing:-0.01em;
+  }
+  header p{
+    color: rgba(237,230,214,0.65);
+    font-size:15px;
+    max-width:480px;
+    margin: 0 auto;
+    line-height:1.6;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 32px;
+    align-items:start;
+  }
+  @media (max-width: 860px){
+    .grid{grid-template-columns: 1fr;}
+  }
+
+  
+  .panel{
+    background: rgba(237,230,214,0.04);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 32px;
+  }
+  .panel h2{
+    font-family:'Spectral', serif;
+    font-size:20px;
+    margin: 0 0 22px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .panel h2 .num{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color: var(--gold);
+    border:1px solid var(--gold);
+    border-radius:50%;
+    width:22px; height:22px;
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  label{
+    display:block;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color: rgba(237,230,214,0.55);
+    margin-bottom:6px;
+    font-weight:600;
+  }
+  input[type=text], input[type=email], input[type=number]{
+    width:100%;
+    background: rgba(16,36,32,0.55);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 13px;
+    color: var(--paper);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:14px;
+    outline:none;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  input::placeholder{color: rgba(237,230,214,0.3);}
+  input:focus{
+    border-color: var(--gold);
+    background: rgba(16,36,32,0.85);
+  }
+  input:focus-visible{ outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+  .field{ margin-bottom:18px; }
+  .field-row{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .expense-row{
+    display:grid;
+    grid-template-columns: 1fr 110px 34px;
+    gap:10px;
+    margin-bottom:10px;
+    align-items:center;
+  }
+  select{
+    width:100%;
+    background: rgba(16,36,32,0.55);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 11px 10px;
+    color: var(--paper);
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    outline:none;
+  }
+  select:focus-visible, .icon-btn:focus-visible{ outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+  .icon-btn{
+    background: transparent;
+    border: 1px solid var(--line);
+    color: rgba(237,230,214,0.5);
+    border-radius: 8px;
+    height: 40px;
+    cursor:pointer;
+    font-size:16px;
+    transition: all .15s ease;
+  }
+  .icon-btn:hover{ border-color: var(--rust); color: var(--rust); }
+
+  .add-row-btn{
+    width:100%;
+    background: transparent;
+    border: 1px dashed rgba(201,162,39,0.5);
+    color: var(--gold);
+    border-radius: 8px;
+    padding: 10px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12.5px;
+    letter-spacing:0.04em;
+    cursor:pointer;
+    margin-top:4px;
+    margin-bottom: 26px;
+    transition: background .15s ease;
+  }
+  .add-row-btn:hover{ background: rgba(201,162,39,0.08); }
+
+  .divider{
+    border:none;
+    border-top:1px solid var(--line);
+    margin: 24px 0;
+  }
+
+  .submit-btn{
+    width:100%;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold));
+    color: var(--bg-deep);
+    border:none;
+    border-radius: 8px;
+    padding: 14px;
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:600;
+    font-size:14px;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+  }
+  .submit-btn:hover{ transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,162,39,0.25); }
+  .submit-btn:disabled{ opacity:0.6; cursor:progress; transform:none; box-shadow:none; }
+
+  .status-msg{
+    margin-top:12px;
+    font-size:12.5px;
+    font-family:'IBM Plex Mono', monospace;
+    text-align:center;
+    min-height:16px;
+  }
+  .status-msg.ok{ color: var(--sage); }
+  .status-msg.err{ color: var(--rust); }
+
+ 
+  .receipt-wrap{ position:sticky; top:24px; }
+  .receipt{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 4px;
+    padding: 30px 26px 26px;
+    font-family:'IBM Plex Mono', monospace;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+    position:relative;
+  }
+  .receipt::before, .receipt::after{
+    content:"";
+    position:absolute;
+    left:0; right:0;
+    height:12px;
+    background:
+      linear-gradient(-45deg, var(--paper) 6px, transparent 0) 0 0/12px 12px repeat-x,
+      linear-gradient(45deg, var(--paper) 6px, transparent 0) 0 0/12px 12px repeat-x;
+    background-color: transparent;
+  }
+  .receipt::before{ top:-11px; }
+  .receipt::after{ bottom:-11px; transform: scaleY(-1); }
+
+  .r-title{
+    text-align:center;
+    font-family:'Spectral', serif;
+    font-weight:700;
+    font-size:18px;
+    letter-spacing:0.02em;
+    margin-bottom:2px;
+  }
+  .r-sub{
+    text-align:center;
+    font-size:10.5px;
+    color: var(--ink-soft);
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    margin-bottom:18px;
+  }
+  .r-dash{
+    border:none;
+    border-top:1.5px dashed rgba(31,42,36,0.35);
+    margin: 14px 0;
+  }
+  .r-line{
+    display:flex;
+    justify-content:space-between;
+    font-size:12.5px;
+    padding:3px 0;
+  }
+  .r-line .lbl{ color: var(--ink-soft); }
+  .r-line .amt{ font-weight:600; }
+  .r-empty{
+    text-align:center;
+    font-size:12px;
+    color: var(--ink-soft);
+    padding: 18px 0;
+    font-style: italic;
+  }
+  .r-total{
+    display:flex;
+    justify-content:space-between;
+    font-size:15px;
+    font-weight:700;
+    padding-top:8px;
+  }
+  .r-tier{
+    margin-top:18px;
+    text-align:center;
+    padding: 12px;
+    border-radius: 4px;
+    font-size:11px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .tier-bronze{ background:#e0d3bc; color:#6b4a1f; }
+  .tier-silver{ background:#dcdfe0; color:#41494d; }
+  .tier-gold{ background:#f2dd9a; color:#6b4a1f; }
+  .tier-platinum{ background:#d8ece4; color:#1f5c47; }
+  .tier-caution{ background:#f1c9bc; color:#7a2f16; }
+
+  .r-note{
+    margin-top: 10px;
+    font-size: 11px;
+    line-height:1.5;
+    color: var(--ink-soft);
+    text-align:center;
+  }
+  .r-barcode{
+    margin-top:20px;
+    height: 34px;
+    background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 5px, var(--ink) 5px 6px, transparent 6px 9px);
+    opacity:0.8;
+  }
+
+  footer{
+    text-align:center;
+    margin-top: 50px;
+    font-size:11px;
+    color: rgba(237,230,214,0.35);
+    font-family:'IBM Plex Mono', monospace;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Monthly Budget Planner</div>
+    <h1>Ledger</h1>
+    <p>Enter your income and expenses. Ledger tallies your totals, checks your budget health, and prints a running receipt — right as you type.</p>
+  </header>
+
+  <div class="grid">
+
+    <!-- FORM PANEL -->
+    <form class="panel" id="budgetForm">
+
+      <h2><span class="num">1</span> Your details</h2>
+      <div class="field">
+        <label for="fullName">Full name</label>
+        <input type="text" id="fullName" placeholder="Juan Dela Cruz" required>
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" placeholder="juan@email.com" required>
+      </div>
+      <div class="field">
+        <label for="income">Monthly income (₱)</label>
+        <input type="number" id="income" placeholder="25000" min="0" step="1" required>
+      </div>
+
+      <hr class="divider">
+
+      <h2><span class="num">2</span> Monthly expenses</h2>
+      <div id="expenseRows"></div>
+      <button type="button" class="add-row-btn" id="addRowBtn">+ Add expense line</button>
+
+      <hr class="divider">
+
+      <button type="submit" class="submit-btn" id="submitBtn">Record to Ledger sheet</button>
+      <div class="status-msg" id="statusMsg"></div>
+    </form>
+
+    <!-- RECEIPT PANEL -->
+    <div class="receipt-wrap">
+      <div class="receipt">
+        <div class="r-title">LEDGER</div>
+        <div class="r-sub">Budget Receipt</div>
+        <hr class="r-dash">
+        <div id="receiptBody">
+          <div class="r-empty">Add your income and expenses<br>to see your breakdown</div>
+        </div>
+        <div id="receiptSummary"></div>
+        <div class="r-barcode"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>Submissions are recorded to a Google Sheet via Apps Script.</footer>
+</div>
+
+<script>
+
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwt57ImkEl0-zxj74J6YUgIf1DtpsKh3U2Twbo9VaEZskq8I0wsTloEAfGvP6hJDRry8Q/exec";
+
+
+const CATEGORIES = ["Rent/Housing", "Food", "Transport", "Utilities", "Debt Payment", "Savings", "Entertainment", "Other"];
+
+const expenseRows = document.getElementById("expenseRows");
+const addRowBtn   = document.getElementById("addRowBtn");
+const incomeInput = document.getElementById("income");
+const receiptBody = document.getElementById("receiptBody");
+const receiptSummary = document.getElementById("receiptSummary");
+const form = document.getElementById("budgetForm");
+const statusMsg = document.getElementById("statusMsg");
+const submitBtn = document.getElementById("submitBtn");
+
+let rowCount = 0;
+
+
+function createExpenseRow(){
+  rowCount++;
+  const row = document.createElement("div");
+  row.className = "expense-row";
+  row.dataset.rowId = rowCount;
+
+  const select = document.createElement("select");
+  CATEGORIES.forEach(cat => {
+    const opt = document.createElement("option");
+    opt.value = cat;
+    opt.textContent = cat;
+    select.appendChild(opt);
+  });
+
+  const amountInput = document.createElement("input");
+  amountInput.type = "number";
+  amountInput.min = "0";
+  amountInput.step = "1";
+  amountInput.placeholder = "0";
+  amountInput.className = "expense-amount";
+
+  const removeBtn = document.createElement("button");
+  removeBtn.type = "button";
+  removeBtn.className = "icon-btn";
+  removeBtn.textContent = "×";
+  removeBtn.setAttribute("aria-label", "Remove this expense line");
+  removeBtn.addEventListener("click", () => {
+    row.remove();
+    updateReceipt();
+  });
+
+  select.addEventListener("change", updateReceipt);
+  amountInput.addEventListener("input", updateReceipt);
+
+  row.appendChild(select);
+  row.appendChild(amountInput);
+  row.appendChild(removeBtn);
+  expenseRows.appendChild(row);
+}
+
+addRowBtn.addEventListener("click", () => {
+  createExpenseRow();
+  updateReceipt();
+});
+incomeInput.addEventListener("input", updateReceipt);
+
+
+createExpenseRow();
+createExpenseRow();
+createExpenseRow();
+
+
+function gatherExpenses(){
+  const rows = expenseRows.querySelectorAll(".expense-row");
+  let total = 0;
+  const lineItems = [];
+
+  for (let i = 0; i < rows.length; i++){
+    const select = rows[i].querySelector("select");
+    const amountField = rows[i].querySelector(".expense-amount");
+    const amount = parseFloat(amountField.value);
+
+    if (!isNaN(amount) && amount > 0){
+      total += amount;
+      lineItems.push({ category: select.value, amount: amount });
+    }
+  }
+  return { total, lineItems };
+}
+
+
+function iconFor(category){
+  switch (category){
+    case "Rent/Housing":   return "⌂";
+    case "Food":           return "◍";
+    case "Transport":      return "▲";
+    case "Utilities":      return "◎";
+    case "Debt Payment":   return "◈";
+    case "Savings":        return "◆";
+    case "Entertainment":  return "♪";
+    default:                return "•";
+  }
+}
+
+
+function budgetStatus(savingsRate){
+  if (savingsRate < 0){
+    return { label: "Overspending", cls: "tier-caution", tone: "You're spending more than you earn. Trim non-essentials first." };
+  } else if (savingsRate < 10){
+    return { label: "Tight Budget", cls: "tier-bronze", tone: "You're breaking even, but with little cushion. Aim for 10%+ saved." };
+  } else if (savingsRate < 20){
+    return { label: "Steady", cls: "tier-silver", tone: "Solid footing. A few more percentage points gets you to the 20% target." };
+  } else if (savingsRate < 35){
+    return { label: "Healthy Saver", cls: "tier-gold", tone: "You're hitting the classic 20% savings benchmark. Keep it up." };
+  } else {
+    return { label: "Strong Reserve", cls: "tier-platinum", tone: "Excellent margin. Consider directing the surplus toward investing." };
+  }
+}
+
+
+function updateReceipt(){
+  const income = parseFloat(incomeInput.value) || 0;
+  const { total, lineItems } = gatherExpenses();
+
+  if (lineItems.length === 0){
+    receiptBody.innerHTML = '<div class="r-empty">Add your income and expenses<br>to see your breakdown</div>';
+    receiptSummary.innerHTML = "";
+    return;
+  }
+
+  let bodyHtml = "";
+  for (let i = 0; i < lineItems.length; i++){
+    const item = lineItems[i];
+    bodyHtml += `<div class="r-line"><span class="lbl">${iconFor(item.category)}  ${item.category}</span><span class="amt">₱${item.amount.toLocaleString()}</span></div>`;
+  }
+  receiptBody.innerHTML = bodyHtml;
+
+  const remaining = income - total;
+  const savingsRate = income > 0 ? (remaining / income) * 100 : -100;
+  const status = budgetStatus(savingsRate);
+
+  receiptSummary.innerHTML = `
+    <hr class="r-dash">
+    <div class="r-line"><span class="lbl">Income</span><span class="amt">₱${income.toLocaleString()}</span></div>
+    <div class="r-line"><span class="lbl">Total expenses</span><span class="amt">−₱${total.toLocaleString()}</span></div>
+    <div class="r-total"><span>Remaining</span><span>₱${remaining.toLocaleString()}</span></div>
+    <div class="r-tier ${status.cls}">${status.label} · ${savingsRate.toFixed(1)}% saved</div>
+    <div class="r-note">${status.tone}</div>
+  `;
+}
+
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const name = document.getElementById("fullName").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const income = parseFloat(incomeInput.value) || 0;
+  const { total, lineItems } = gatherExpenses();
+
+  if (!name || !email || income <= 0){
+    statusMsg.textContent = "Please fill in your name, email, and income.";
+    statusMsg.className = "status-msg err";
+    return;
+  }
+  if (lineItems.length === 0){
+    statusMsg.textContent = "Add at least one expense before recording.";
+    statusMsg.className = "status-msg err";
+    return;
+  }
+  if (SCRIPT_URL.indexOf("PASTE_YOUR") === 0){
+    statusMsg.textContent = "Set SCRIPT_URL in the code to your Apps Script Web App URL first.";
+    statusMsg.className = "status-msg err";
+    return;
+  }
+
+  const remaining = income - total;
+  const savingsRate = income > 0 ? (remaining / income) * 100 : -100;
+  const status = budgetStatus(savingsRate);
+
+  const payload = {
+    name, email, income, totalExpenses: total,
+    remaining, savingsRate: savingsRate.toFixed(1),
+    tier: status.label,
+    expenses: lineItems
+  };
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "Recording…";
+  statusMsg.textContent = "";
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify(payload)
+    });
+    statusMsg.textContent = "✓ Recorded to the Ledger sheet.";
+    statusMsg.className = "status-msg ok";
+  } catch (err){
+    statusMsg.textContent = "Couldn't reach the sheet. Check the SCRIPT_URL and try again.";
+    statusMsg.className = "status-msg err";
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Record to Ledger sheet";
+  }
+});
+
+updateReceipt();
+</script>
+</body>
+</html>
